@@ -1,5 +1,7 @@
 # Lumenscan
 
+[![CI](https://github.com/LumenAnvil/lumenscan/actions/workflows/ci.yml/badge.svg)](https://github.com/LumenAnvil/lumenscan/actions/workflows/ci.yml)
+
 Inspect a deployed Soroban contract's interface — one command, no guesswork.
 
 ```console
