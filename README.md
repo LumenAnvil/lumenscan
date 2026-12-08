@@ -71,7 +71,7 @@ cargo build --release
 # binary at target/release/lumenscan
 ```
 
-Requires Rust 1.85 or newer.
+Requires Rust 1.88 or newer.
 
 ## Usage
 
