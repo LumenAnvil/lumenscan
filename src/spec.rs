@@ -264,13 +264,13 @@ pub fn decode_interface(spec: &[u8]) -> Result<Interface> {
                     .collect(),
             }),
             ScSpecEntry::EventV0(e) => interface.events.push(Event {
-                name: e.name.0.to_utf8_string_lossy(),
+                name: e.name.to_utf8_string_lossy(),
                 doc: e.doc.to_utf8_string_lossy(),
                 lib: e.lib.to_utf8_string_lossy(),
                 prefix_topics: e
                     .prefix_topics
                     .iter()
-                    .map(|t| t.0.to_utf8_string_lossy())
+                    .map(|t| t.to_utf8_string_lossy())
                     .collect(),
                 params: e
                     .params
