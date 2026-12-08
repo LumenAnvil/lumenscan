@@ -13,6 +13,10 @@ the project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
   (`bash`, `zsh`, `fish`, `elvish`, `powershell`) to stdout.
 - `--format markdown`, a Markdown renderer for a decoded interface, behind the
   same `Renderer` trait as the human and JSON output.
+- `--format yaml`, a YAML renderer behind the same `Renderer` trait. It emits
+  the same document as `--format json` — same fields, same `SCHEMA_VERSION` —
+  so the two machine formats never drift; a test asserts they decode to the
+  same value.
 - GitHub Actions CI: format, Clippy, tests and docs, plus a build on the
   declared MSRV.
 - A companion browser inspector, now in its own repository,

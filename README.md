@@ -87,7 +87,7 @@ Flags, valid on every command:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--format <FORMAT>` | `human` | Output format: `human`, `json`, or `markdown` |
+| `--format <FORMAT>` | `human` | Output format: `human`, `json`, `yaml`, or `markdown` |
 | `--json` | off | Shorthand for `--format json` (the two cannot be combined) |
 | `--rpc-url <URL>` | `https://soroban-testnet.stellar.org` | Stellar RPC endpoint |
 
@@ -216,6 +216,24 @@ Guarantees you can rely on:
 
 `lumenscan meta --json` emits `schema_version`, `source`, and `meta` only.
 
+### YAML output
+
+`--format yaml` emits the same document as `--json` — the same fields and the same
+`schema_version` — encoded as YAML for pipelines and config files that prefer it. Both formats
+go through one `Serialize` shape, so they cannot drift; a test decodes each and asserts they are
+equal.
+
+```console
+$ lumenscan --wasm my_contract.wasm --format yaml
+schema_version: 1
+source:
+  kind: wasm
+  path: my_contract.wasm
+functions:
+- name: transfer
+  ...
+```
+
 ## How it works
 
 ```
@@ -230,7 +248,7 @@ contract ID ──► rpc.rs ──► WASM bytes ──► wasm.rs ──► cu
 | [`src/rpc.rs`](src/rpc.rs) | `getLedgerEntries` over JSON-RPC, behind the `WasmFetcher` trait |
 | [`src/wasm.rs`](src/wasm.rs) | Pulls `contractspecv0`, `contractmetav0`, `contractenvmetav0` out of the module |
 | [`src/spec.rs`](src/spec.rs) | Decodes the XDR into the `Interface` / `Meta` model |
-| [`src/output.rs`](src/output.rs) | `Renderer` trait, with human and JSON implementations |
+| [`src/output.rs`](src/output.rs) | `Renderer` trait, with human, JSON, YAML and Markdown implementations |
 
 Fetching a deployed contract takes two RPC round trips, matching what Stellar's own tooling
 does: read the contract instance ledger entry to get the WASM hash, then read the contract code
@@ -248,6 +266,7 @@ checked against the published sources rather than assumed:
 | [`ureq`](https://crates.io/crates/ureq) | 3.4 | Blocking HTTP, so there is no async runtime in the dependency tree. |
 | [`clap`](https://crates.io/crates/clap) | 4.6 | CLI, `derive` + `env` features. |
 | [`serde_json`](https://crates.io/crates/serde_json) | 1 | `--json` output. |
+| [`serde_yaml_ng`](https://crates.io/crates/serde_yaml_ng) | 0.10 | `--format yaml` output; the maintained successor to `serde_yaml`. |
 | [`thiserror`](https://crates.io/crates/thiserror) | 2.0 | Error types. |
 
 Lumenscan deliberately does **not** depend on
