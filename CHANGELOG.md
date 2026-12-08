@@ -26,8 +26,13 @@ the project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Changed
 
-- Minimum supported Rust version is **1.85** (a lockfile dependency uses the
-  2024 edition).
+- Bumped the Cargo dependencies, notably `stellar-xdr` 28 → 30 and
+  `wasmparser` to 0.264. `stellar-xdr` 30 makes `StringM`'s inner field
+  private; `spec.rs` now calls `to_utf8_string_lossy()` directly on the field,
+  as the rest of the file already does.
+- Minimum supported Rust version is now **1.88**, raised from 1.85. The Stellar
+  crates lumenscan builds on set the floor: `stellar-xdr` 30 and `stellar-strkey`
+  need 1.87, and `heapless` and `wasmparser` (transitive through them) need 1.88.
 
 ## [0.1.0]
 
