@@ -60,6 +60,9 @@ pub enum Error {
 
     #[error("failed to serialize output as JSON: {0}")]
     Json(#[from] serde_json::Error),
+
+    #[error("failed to serialize output as YAML: {0}")]
+    Yaml(#[from] serde_yaml_ng::Error),
 }
 
 impl Error {

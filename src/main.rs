@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
-use lumenscan::output::{Human, Json, Markdown, Renderer};
+use lumenscan::output::{Human, Json, Markdown, Renderer, Yaml};
 use lumenscan::rpc::{parse_contract_id, RpcFetcher, WasmFetcher, DEFAULT_RPC_URL};
 use lumenscan::{Inspection, Result, Source};
 
@@ -67,6 +67,8 @@ enum Format {
     Human,
     /// Machine-readable JSON; shape documented in the README.
     Json,
+    /// Machine-readable YAML; the same document as JSON.
+    Yaml,
     /// Markdown document, for pasting into a README, issue, or API docs.
     Markdown,
 }
@@ -77,7 +79,7 @@ struct Options {
     #[arg(long, value_name = "URL", env = "LUMENSCAN_RPC_URL", default_value = DEFAULT_RPC_URL)]
     rpc_url: String,
 
-    /// Output format: human, json, or markdown.
+    /// Output format: human, json, yaml, or markdown.
     #[arg(long, value_enum, default_value_t = Format::Human)]
     format: Format,
 
@@ -101,6 +103,7 @@ impl Options {
         match self.format() {
             Format::Human => Box::new(Human),
             Format::Json => Box::new(Json),
+            Format::Yaml => Box::new(Yaml),
             Format::Markdown => Box::new(Markdown),
         }
     }
@@ -248,6 +251,12 @@ mod tests {
 
         let cli = Cli::try_parse_from(["lumenscan", "CDLZ"]).unwrap();
         assert_eq!(cli.options.format(), Format::Human);
+    }
+
+    #[test]
+    fn parses_the_yaml_format() {
+        let cli = Cli::try_parse_from(["lumenscan", "CDLZ", "--format", "yaml"]).unwrap();
+        assert_eq!(cli.options.format(), Format::Yaml);
     }
 
     #[test]

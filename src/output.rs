@@ -39,6 +39,15 @@ pub struct Json;
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Markdown;
 
+/// Machine-readable output for `--format yaml`.
+///
+/// Carries exactly the same document as [`Json`] — same fields, same
+/// [`SCHEMA_VERSION`] — rendered as YAML for pipelines and config files that
+/// prefer it. Because both go through the same [`Serialize`] shape, the two
+/// never drift.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Yaml;
+
 /// The `--json` document for a full inspection.
 #[derive(Serialize)]
 struct InterfaceDocument<'a> {
@@ -75,6 +84,27 @@ impl Renderer for Json {
             meta,
         };
         Ok(serde_json::to_string_pretty(&document)?)
+    }
+}
+
+impl Renderer for Yaml {
+    fn interface(&self, interface: &Interface, meta: &Meta, source: &Source) -> Result<String> {
+        let document = InterfaceDocument {
+            schema_version: SCHEMA_VERSION,
+            source,
+            interface,
+            meta,
+        };
+        Ok(serde_yaml_ng::to_string(&document)?)
+    }
+
+    fn meta(&self, meta: &Meta, source: &Source) -> Result<String> {
+        let document = MetaDocument {
+            schema_version: SCHEMA_VERSION,
+            source,
+            meta,
+        };
+        Ok(serde_yaml_ng::to_string(&document)?)
     }
 }
 
@@ -667,5 +697,72 @@ mod tests {
         assert_eq!(value["schema_version"], SCHEMA_VERSION);
         assert_eq!(value["source"]["kind"], "wasm");
         assert_eq!(value["meta"]["entries"][0]["value"], "27.0.5");
+    }
+
+    #[test]
+    fn yaml_output_matches_the_documented_shape() {
+        let rendered = Yaml.interface(&interface(), &meta(), &source()).unwrap();
+        let value: serde_yaml_ng::Value = serde_yaml_ng::from_str(&rendered).unwrap();
+
+        assert_eq!(
+            value["schema_version"].as_u64(),
+            Some(u64::from(SCHEMA_VERSION))
+        );
+        assert_eq!(value["source"]["kind"].as_str(), Some("wasm"));
+        assert_eq!(value["source"]["path"].as_str(), Some("token.wasm"));
+
+        let function = &value["functions"][0];
+        assert_eq!(function["name"].as_str(), Some("transfer"));
+        assert_eq!(function["inputs"][0]["name"].as_str(), Some("to"));
+        assert_eq!(function["inputs"][0]["type"].as_str(), Some("Address"));
+        assert_eq!(function["outputs"][0].as_str(), Some("Result<(), Error>"));
+
+        // Collections are always present, even when empty, matching JSON.
+        for key in ["structs", "unions", "enums", "error_enums", "events"] {
+            assert!(
+                value[key].is_sequence(),
+                "{key} should always be a sequence"
+            );
+        }
+
+        assert_eq!(
+            value["meta"]["entries"][0]["key"].as_str(),
+            Some("rssdkver")
+        );
+        assert_eq!(
+            value["meta"]["env_interface_version"]["protocol"].as_u64(),
+            Some(27)
+        );
+    }
+
+    #[test]
+    fn yaml_and_json_describe_the_same_document() {
+        // The two machine formats carry identical data; only the encoding
+        // differs. Parse each into a generic JSON value and compare.
+        let as_yaml: serde_json::Value = {
+            let rendered = Yaml.interface(&interface(), &meta(), &source()).unwrap();
+            serde_yaml_ng::from_str(&rendered).unwrap()
+        };
+        let as_json: serde_json::Value = {
+            let rendered = Json.interface(&interface(), &meta(), &source()).unwrap();
+            serde_json::from_str(&rendered).unwrap()
+        };
+        assert_eq!(as_yaml, as_json);
+    }
+
+    #[test]
+    fn yaml_meta_document_is_self_describing() {
+        let rendered = Yaml.meta(&meta(), &source()).unwrap();
+        let value: serde_yaml_ng::Value = serde_yaml_ng::from_str(&rendered).unwrap();
+
+        assert_eq!(
+            value["schema_version"].as_u64(),
+            Some(u64::from(SCHEMA_VERSION))
+        );
+        assert_eq!(value["source"]["kind"].as_str(), Some("wasm"));
+        assert_eq!(
+            value["meta"]["entries"][0]["value"].as_str(),
+            Some("27.0.5")
+        );
     }
 }
